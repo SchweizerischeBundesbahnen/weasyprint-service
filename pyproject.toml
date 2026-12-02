@@ -46,7 +46,7 @@ test = [
     "requests==2.34.2",
     "pytest-mock==3.17.0",
     "httpx==0.29.0",
-    "coverage==7.17.5",
+    "coverage==7.18.0",
     "pypdfium2==5.15.2",
 ]
 

@@ -39,7 +39,7 @@ dev = [
 ]
 test = [
     "tox==4.67.20",
-    "tox-uv==1.37.10",
+    "tox-uv==1.37.11",
     "docker==7.2.0",
     "pytest==9.2.0",
     "pytest-asyncio==1.5.0",

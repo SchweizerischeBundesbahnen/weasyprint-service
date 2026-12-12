@@ -13,7 +13,7 @@ dependencies = [
     "weasyprint==70.0",
     "defusedxml==0.7.1",
     "fastapi==0.166.0",
-    "uvicorn==0.55.0",
+    "uvicorn==0.56.0",
     "python-multipart==0.0.34",
     "beautifulsoup4==4.15.0",
     "html5lib==1.1",

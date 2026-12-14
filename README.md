@@ -715,6 +715,21 @@ for sbom in debian-fonts visio-tools; do
 done
 ```
 
+#### Vulnerability scan
+
+The workflow `.github/workflows/vulnerability-scan.yml` runs every day, on pull requests that change the `Dockerfile`, and on demand. It builds the image and runs four checks:
+
+1. grype on the image fails on a high or critical finding.
+2. grype on the SBOM of the fonts fails on any finding that Debian has a fix for.
+3. grype on the SBOM of the Visio tools does the same.
+4. `scripts/check_debian_sources.py` fails when Debian 13 has a newer revision of a source the image builds.
+
+The SBOM scans fail at any severity, because Debian rates the fixes it ships: it rated CVE-2026-106535 of libvisio Medium. A scheduled run that fails opens an issue with the `security` label, or comments on the open one. Run the source check locally:
+
+```bash
+uv run python scripts/check_debian_sources.py
+```
+
 #### tox
 
 Tox automates testing in different Python environments, ensuring that the application works correctly across various Python versions and configurations. It helps maintain compatibility and provides a standardized way to run test suites, formatting checks, and other quality assurance processes.

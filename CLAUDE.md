@@ -377,7 +377,7 @@ The repository uses extensive pre-commit hooks including:
 ### Testing Strategy
 - **Unit Tests**: All components have corresponding test files in `tests/`
 - **Container Testing**: `container-structure-test` validates Docker image structure
-- **Security Scanning**: Grype for vulnerability assessment
+- **Security Scanning**: `vulnerability-scan.yml` runs every day, on pull requests that change the `Dockerfile`, and on demand: grype on the image (fails on high), grype on the SBOMs of the fonts and of the Visio tools (fails on any finding with a Debian fix), and `scripts/check_debian_sources.py`, which compares the Debian sources of the `Dockerfile` with trixie and its update suites through sources.debian.org. A failed scheduled run opens or comments on a `security` issue. To update a Debian source, change its two `ADD` lines (snapshot URL and checksum) and its entry in the unpack loop of the Visio stage
 - **Coverage**: Enforced 90% minimum with detailed reporting
 
 ### OpenAPI Schema Management

@@ -4,7 +4,8 @@ FROM ghcr.io/astral-sh/uv:0.13.15@sha256:9e1afff0fa28872489c48436636abdb8b81f1a7
 # ---------------------------------------------------------------- Visio stage
 # UBI has no libvisio and no emf2svg, so this stage builds them from their upstream releases, checked by their
 # SHA-256: librevenge 0.0.5 and libvisio 0.1.7, the release weasyvsdx is tested with, from the LibreOffice
-# project, and libemf2svg 1.1.0. Debian builds the same releases without patches. UBI has no boost-devel and no
+# project, and libemf2svg 1.1.0. libvisio gets the patches of Debian 13 for CVE-2026-106535, which Debian
+# backported from libvisio 0.1.11: the drawings stay as on Debian. UBI has no boost-devel and no
 # gperf either: the headers of boost 1.83, the release of RHEL 10, and gperf 3.1 come from their releases too.
 # The libraries the tools link come from UBI: their sonames go to /opt/visio/needed, which the rootfs stage
 # installs by the capability of each.
@@ -12,7 +13,7 @@ FROM registry.access.redhat.com/ubi10/ubi:10.3@sha256:87ceab8634a53a36c75a8ba728
 # hadolint ignore=DL3041
 RUN dnf --assumeyes --setopt=install_weak_deps=0 install \
         binutils bzip2 cmake diffutils findutils fontconfig-devel freetype-devel gcc-c++ libicu-devel \
-        libpng-devel libxml2-devel make perl-interpreter pkgconf-pkg-config tar xz zlib-ng-compat-devel && \
+        libpng-devel libxml2-devel make patch perl-interpreter pkgconf-pkg-config tar xz zlib-ng-compat-devel && \
     dnf clean all
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 ADD --checksum=sha256:6478edfe2f3305127cffe8caf73ea0176c53769f4bf1585be237eb30798c3b8e \
@@ -23,11 +24,16 @@ ADD --checksum=sha256:5892ca6796f7a2a93d580832e907e849b19d980b40d326a283b18877ab
     https://dev-www.libreoffice.org/src/librevenge-0.0.5.tar.bz2 /src/
 ADD --checksum=sha256:8faf8df870cb27b09a787a1959d6c646faa44d0d8ab151883df408b7166bea4c \
     https://dev-www.libreoffice.org/src/libvisio/libvisio-0.1.7.tar.xz /src/
+# The patches of Debian 13 for libvisio 0.1.7, from the snapshot archive, which keeps them after the next update
+ADD --checksum=sha256:97488c4307b67b610cc53f30e62b3b3698ea6a4642ba6e47575b18ed08ed5027 \
+    https://snapshot.debian.org/archive/debian-security/20261118T211551Z/pool/updates/main/libv/libvisio/libvisio_0.1.7-1%2Bdeb13u1.debian.tar.xz /src/
 ADD --checksum=sha256:ad48d2de9d1f4172aca475d9220bbd152b7280f98642db561ee6688faf50cd1e \
     https://github.com/kakwa/libemf2svg/archive/refs/tags/1.1.0.tar.gz /src/libemf2svg-1.1.0.tar.gz
 WORKDIR /src
 # gperf generates the token table of libvisio and boost is used by its headers alone: neither reaches the image
 RUN tar xf gperf-3.1.tar.gz && tar xf librevenge-0.0.5.tar.bz2 && tar xf libvisio-0.1.7.tar.xz && tar xf libemf2svg-1.1.0.tar.gz && \
+    tar xf libvisio_0.1.7-1+deb13u1.debian.tar.xz && \
+    grep -v '^$' debian/patches/series | while read -r diff; do patch -d libvisio-0.1.7 -p1 < "debian/patches/${diff}" || exit 1; done && \
     mkdir -p /opt/boost/include && \
     tar xjf boost_1_83_0.tar.bz2 -C /opt/boost/include --strip-components=1 boost_1_83_0/boost
 WORKDIR /src/gperf-3.1
@@ -56,6 +62,7 @@ RUN find "${PREFIX}/bin" -type f ! -name vsd2xhtml ! -name vsd2raw ! -name emf2s
     for project in librevenge-0.0.5 libvisio-0.1.7; do \
         mkdir -p "${PREFIX}/licenses/${project}" && cp "${project}/COPYING".* "${PREFIX}/licenses/${project}/"; \
     done && \
+    cp -r debian/patches "${PREFIX}/licenses/libvisio-0.1.7/patches" && \
     mkdir -p "${PREFIX}/licenses/libemf2svg-1.1.0" && cp libemf2svg-1.1.0/LICENSE "${PREFIX}/licenses/libemf2svg-1.1.0/" && \
     ls "${PREFIX}/lib" > /tmp/own-libraries && \
     readelf --dynamic "${PREFIX}"/bin/* "${PREFIX}"/lib/*.so.*.* | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p' | sort -u | \

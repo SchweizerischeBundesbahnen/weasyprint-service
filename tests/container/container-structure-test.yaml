@@ -96,10 +96,11 @@ commandTests:
     command: python
     args: [-c, 'import glob, json, os, sys; dirs = glob.glob("/usr/share/doc/fonts-*"); sbom = {c["name"] for c in json.load(open("/usr/share/doc/debian-fonts.cdx.json"))["components"]}; bad = [d for d in dirs if not os.path.isfile(d + "/copyright") or not os.path.getsize(d + "/copyright") or os.path.basename(d) not in sbom]; sys.exit("no font packages" if not dirs else ", ".join(bad) or None)']
     exitCode: 0
-  # libvisio, librevenge and libemf2svg are built from their releases, no package carries their licenses
+  # libvisio, librevenge and libemf2svg are built from their releases, no package carries their licenses.
+  # libvisio keeps the patches of Debian it is built with, the changes to its MPL source.
   - name: The Visio libraries keep their licenses
     command: sh
-    args: [-c, 'test -s /usr/share/doc/librevenge-0.0.5/COPYING.MPL && test -s /usr/share/doc/libvisio-0.1.7/COPYING.MPL && test -s /usr/share/doc/libemf2svg-1.1.0/LICENSE']
+    args: [-c, 'test -s /usr/share/doc/librevenge-0.0.5/COPYING.MPL && test -s /usr/share/doc/libvisio-0.1.7/COPYING.MPL && test -s /usr/share/doc/libvisio-0.1.7/patches/series && test -s /usr/share/doc/libemf2svg-1.1.0/LICENSE']
     exitCode: 0
   # UBI micro: the image has no package manager, the fonts are files of the fonts stage
   - name: The image is UBI 10 without a package manager

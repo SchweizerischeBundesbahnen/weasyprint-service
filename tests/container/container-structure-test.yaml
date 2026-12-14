@@ -96,11 +96,17 @@ commandTests:
     command: python
     args: [-c, 'import glob, json, os, sys; dirs = glob.glob("/usr/share/doc/fonts-*"); sbom = {c["name"] for c in json.load(open("/usr/share/doc/debian-fonts.cdx.json"))["components"]}; bad = [d for d in dirs if not os.path.isfile(d + "/copyright") or not os.path.getsize(d + "/copyright") or os.path.basename(d) not in sbom]; sys.exit("no font packages" if not dirs else ", ".join(bad) or None)']
     exitCode: 0
-  # libvisio, librevenge and libemf2svg are built from their releases, no package carries their licenses.
-  # libvisio keeps the patches of Debian it is built with, the changes to its MPL source.
-  - name: The Visio libraries keep their licenses
-    command: sh
-    args: [-c, 'test -s /usr/share/doc/librevenge-0.0.5/COPYING.MPL && test -s /usr/share/doc/libvisio-0.1.7/COPYING.MPL && test -s /usr/share/doc/libvisio-0.1.7/patches/series && test -s /usr/share/doc/libemf2svg-1.1.0/LICENSE']
+  # The Visio tools are built from Debian source packages, no rpm package carries their licenses. Each source keeps
+  # its licenses, its Debian copyright file, and the Debian patches it is built with, the changes to its source.
+  - name: The Visio libraries keep their licenses and patches
+    command: python
+    args: [-c, 'import os, sys; d = "/usr/share/doc/"; files = ["librevenge-0.0.5/copyright", "librevenge-0.0.5/COPYING.MPL", "libvisio-0.1.7/copyright", "libvisio-0.1.7/COPYING.MPL", "libvisio-0.1.7/patches/series", "libuemf-0.2.8+ds/copyright", "libuemf-0.2.8+ds/COPYING", "libemf2svg-1.1.0+ds/copyright", "libemf2svg-1.1.0+ds/LICENSE", "libemf2svg-1.1.0+ds/patches/series"]; sys.exit(", ".join(f for f in files if not os.path.isfile(d + f) or not os.path.getsize(d + f)) or None)']
+    exitCode: 0
+  # A scan matches the SBOM of the Visio tools against the Debian security data: it names their Debian packages,
+  # and the version of libvisio-tools is the one of the vsd2xhtml in the image.
+  - name: The SBOM of the Visio tools lists their Debian packages
+    command: python
+    args: [-c, 'import json, subprocess, sys; components = {c["name"]: c for c in json.load(open("/usr/share/doc/visio-tools.cdx.json"))["components"]}; names = {"librevenge-0.0-0", "libvisio-0.1-1", "libvisio-tools", "libuemf0", "libemf2svg1", "emf2svg"}; tool = subprocess.run(["vsd2xhtml", "--version"], capture_output=True, text=True).stdout.split()[-1]; missing = sorted(names - components.keys()); bad = sorted(n for n in names & components.keys() if "distro=debian-13" not in components[n].get("purl", "")); sys.exit(", ".join(missing + bad) or (None if components["libvisio-tools"]["version"].startswith(tool + "-") else "libvisio-tools is not " + tool))']
     exitCode: 0
   # UBI micro: the image has no package manager, the fonts are files of the fonts stage
   - name: The image is UBI 10 without a package manager

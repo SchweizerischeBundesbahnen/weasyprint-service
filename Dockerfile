@@ -2,13 +2,14 @@
 FROM ghcr.io/astral-sh/uv:0.13.15@sha256:9e1afff0fa28872489c48436636abdb8b81f1a7cb4ad2052e73cb28b834f0027 AS uv-source
 
 # ---------------------------------------------------------------- Visio stage
-# UBI has no libvisio and no emf2svg, so this stage builds them from their upstream releases, checked by their
-# SHA-256: librevenge 0.0.5 and libvisio 0.1.7, the release weasyvsdx is tested with, from the LibreOffice
-# project, and libemf2svg 1.1.0. libvisio gets the patches of Debian 13 for CVE-2026-106535, which Debian
-# backported from libvisio 0.1.11: the drawings stay as on Debian. UBI has no boost-devel and no
-# gperf either: the headers of boost 1.83, the release of RHEL 10, and gperf 3.1 come from their releases too.
-# The libraries the tools link come from UBI: their sonames go to /opt/visio/needed, which the rootfs stage
-# installs by the capability of each.
+# UBI has no libvisio and no emf2svg, so this stage builds them from the source packages of Debian 13, checked by
+# their SHA-256: librevenge 0.0.5-3 and libvisio 0.1.7-1+deb13u1, the release weasyvsdx is tested with, and
+# libemf2svg 1.1.0+ds-3 with libuemf 0.2.8+ds-3, which Debian builds apart from it. The orig tarballs of librevenge
+# and libvisio are the upstream releases. Each source gets its Debian patches, among them the fix of CVE-2026-106535
+# in libvisio, so the drawings stay as on Debian. snapshot.debian.org keeps a source after its next update.
+# UBI has no boost-devel and no gperf either: the headers of boost 1.83, the release of RHEL 10, and gperf 3.1 come
+# from their releases. The libraries the tools link come from UBI: their sonames go to /opt/visio/needed, which the
+# rootfs stage installs by the capability of each.
 FROM registry.access.redhat.com/ubi10/ubi:10.3@sha256:87ceab8634a53a36c75a8ba7282f09f11c46ab3e8906db6c6d2b3cd2a7dc4f4e AS visio
 # hadolint ignore=DL3041
 RUN dnf --assumeyes --setopt=install_weak_deps=0 install \
@@ -21,53 +22,94 @@ ADD --checksum=sha256:6478edfe2f3305127cffe8caf73ea0176c53769f4bf1585be237eb3079
 ADD --checksum=sha256:588546b945bba4b70b6a3a616e80b4ab466e3f33024a352fc2198112cdbb3ae2 \
     https://ftp.gnu.org/gnu/gperf/gperf-3.1.tar.gz /src/
 ADD --checksum=sha256:5892ca6796f7a2a93d580832e907e849b19d980b40d326a283b18877ab6de0c5 \
-    https://dev-www.libreoffice.org/src/librevenge-0.0.5.tar.bz2 /src/
+    https://snapshot.debian.org/archive/debian/20230104T030543Z/pool/main/libr/librevenge/librevenge_0.0.5.orig.tar.bz2 /src/
+ADD --checksum=sha256:c461ddc2dd02092a6e94a38940c7a0b7930c9642223692ff54491a714de4d97b \
+    https://snapshot.debian.org/archive/debian/20230107T154344Z/pool/main/libr/librevenge/librevenge_0.0.5-3.debian.tar.xz /src/
 ADD --checksum=sha256:8faf8df870cb27b09a787a1959d6c646faa44d0d8ab151883df408b7166bea4c \
-    https://dev-www.libreoffice.org/src/libvisio/libvisio-0.1.7.tar.xz /src/
-# The patches of Debian 13 for libvisio 0.1.7, from the snapshot archive, which keeps them after the next update
+    https://snapshot.debian.org/archive/debian/20190819T095315Z/pool/main/libv/libvisio/libvisio_0.1.7.orig.tar.xz /src/
 ADD --checksum=sha256:97488c4307b67b610cc53f30e62b3b3698ea6a4642ba6e47575b18ed08ed5027 \
     https://snapshot.debian.org/archive/debian-security/20261118T211551Z/pool/updates/main/libv/libvisio/libvisio_0.1.7-1%2Bdeb13u1.debian.tar.xz /src/
-ADD --checksum=sha256:ad48d2de9d1f4172aca475d9220bbd152b7280f98642db561ee6688faf50cd1e \
-    https://github.com/kakwa/libemf2svg/archive/refs/tags/1.1.0.tar.gz /src/libemf2svg-1.1.0.tar.gz
+ADD --checksum=sha256:b6048d559ee570f3b1b9c9a3fee14a94905e1292e07c43148494898242f420bd \
+    https://snapshot.debian.org/archive/debian/20210816T091510Z/pool/main/libu/libuemf/libuemf_0.2.8%2Bds.orig.tar.xz /src/
+ADD --checksum=sha256:79dc8abc37b1398b9e134a77af1f19fd77dbcb0c120c526f5713e5060b4b3efd \
+    https://snapshot.debian.org/archive/debian/20210907T092512Z/pool/main/libu/libuemf/libuemf_0.2.8%2Bds-3.debian.tar.xz /src/
+ADD --checksum=sha256:0f2c177c5a6858550a77bf8ba7bb95b994ccf636517b2a14a5d2d21f18dc0880 \
+    https://snapshot.debian.org/archive/debian/20210818T085356Z/pool/main/libe/libemf2svg/libemf2svg_1.1.0%2Bds.orig.tar.xz /src/
+ADD --checksum=sha256:64043cef2ebfa3c488aa9e2ffc8bb9ac1ea68597371990899dd89ffdf34d9c25 \
+    https://snapshot.debian.org/archive/debian/20220404T205647Z/pool/main/libe/libemf2svg/libemf2svg_1.1.0%2Bds-3.debian.tar.xz /src/
 WORKDIR /src
-# gperf generates the token table of libvisio and boost is used by its headers alone: neither reaches the image
-RUN tar xf gperf-3.1.tar.gz && tar xf librevenge-0.0.5.tar.bz2 && tar xf libvisio-0.1.7.tar.xz && tar xf libemf2svg-1.1.0.tar.gz && \
-    tar xf libvisio_0.1.7-1+deb13u1.debian.tar.xz && \
-    grep -v '^$' debian/patches/series | while read -r diff; do patch -d libvisio-0.1.7 -p1 < "debian/patches/${diff}" || exit 1; done && \
+# Each source unpacks as dpkg-source does: the orig tarball, its debian directory, then the patches of its series.
+# A patch that does not apply fails the build. gperf generates the token table of libvisio and boost is used by its
+# headers alone: neither reaches the image.
+RUN tar xf gperf-3.1.tar.gz && \
     mkdir -p /opt/boost/include && \
-    tar xjf boost_1_83_0.tar.bz2 -C /opt/boost/include --strip-components=1 boost_1_83_0/boost
+    tar xjf boost_1_83_0.tar.bz2 -C /opt/boost/include --strip-components=1 boost_1_83_0/boost && \
+    for source in librevenge/0.0.5-3/librevenge-0.0.5 libvisio/0.1.7-1+deb13u1/libvisio-0.1.7 \
+            libuemf/0.2.8+ds-3/libUEMF-0.2.8 libemf2svg/1.1.0+ds-3/libemf2svg-1.1.0; do \
+        IFS=/ read -r package version directory <<< "${source}" && \
+        tar xf "${package}_${version%-*}".orig.tar.* && \
+        tar xf "${package}_${version}.debian.tar.xz" -C "${directory}" && \
+        if [ -f "${directory}/debian/patches/series" ]; then \
+            grep -v -e '^$' -e '^#' "${directory}/debian/patches/series" | while read -r diff; do \
+                patch -d "${directory}" -p1 < "${directory}/debian/patches/${diff}" || exit 1; \
+            done; \
+        fi || exit 1; \
+        echo "${directory}" >> /src/directories; \
+    done
 WORKDIR /src/gperf-3.1
 RUN ./configure --prefix=/usr/local && make -j"$(nproc)" && make install
 ENV PREFIX=/opt/visio \
     PKG_CONFIG_PATH=/opt/visio/lib/pkgconfig \
     CPPFLAGS="-I/opt/boost/include" \
-    LDFLAGS="-Wl,-rpath,/opt/visio/lib"
+    LDFLAGS="-L/opt/visio/lib -Wl,-rpath,/opt/visio/lib"
 WORKDIR /src/librevenge-0.0.5
 RUN ./configure --prefix="${PREFIX}" --disable-static --disable-tests --disable-werror --without-docs && \
     make -j"$(nproc)" && make install-strip
 WORKDIR /src/libvisio-0.1.7
 RUN ./configure --prefix="${PREFIX}" --disable-static --disable-tests --disable-werror --without-docs && \
     make -j"$(nproc)" && make install-strip
-# libemf2svg asks for a CMake older than 3.5, which CMake 4 refuses without a policy minimum
+# libuemf and libemf2svg ask for a CMake older than 3.5, which CMake 4 refuses without a policy minimum. Their
+# Debian patches install the libraries to CMAKE_INSTALL_LIBDIR, which dh sets. libemf2svg links the system
+# libuemf, which is /opt/visio here: it takes its C flags from the C++ flags, so both name the headers.
 WORKDIR /src
-RUN cmake -S libemf2svg-1.1.0 -B emf2svg-build -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
-        -DCMAKE_INSTALL_PREFIX="${PREFIX}" -DCMAKE_INSTALL_RPATH="${PREFIX}/lib" && \
-    cmake --build emf2svg-build -j"$(nproc)" && \
-    cmake --install emf2svg-build --strip
-# Only the tools weasyvsdx runs and their libraries stay, with the license of each project: vsd2xhtml, vsd2raw,
-# whose output places the text, and emf2svg-conv. The sonames they need from outside /opt/visio go to
-# /opt/visio/needed.
+RUN for project in libUEMF-0.2.8 libemf2svg-1.1.0; do \
+        cmake -S "${project}" -B "${project}-build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+            -DCMAKE_INSTALL_PREFIX="${PREFIX}" -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_RPATH="${PREFIX}/lib" \
+            -DCMAKE_C_FLAGS="-I${PREFIX}/include" -DCMAKE_CXX_FLAGS="-I${PREFIX}/include" && \
+        cmake --build "${project}-build" -j"$(nproc)" && \
+        cmake --install "${project}-build" --strip || exit 1; \
+    done
+# Only the tools weasyvsdx runs and their libraries stay: vsd2xhtml, vsd2raw, whose output places the text, and
+# emf2svg-conv. Each source keeps its licenses, its Debian copyright file and its Debian patches, the changes to
+# its source. The sonames the tools need from outside /opt/visio go to /opt/visio/needed.
+# /sbom-root holds a dpkg database of the Debian binary packages these builds stand for, read from the changelog
+# and the control file of each source, for the SBOM: a scan matches them against the Debian security data.
 RUN find "${PREFIX}/bin" -type f ! -name vsd2xhtml ! -name vsd2raw ! -name emf2svg-conv -delete && \
-    rm -rf "${PREFIX}/include" "${PREFIX}/lib/pkgconfig" "${PREFIX}/share" "${PREFIX}"/lib/*.la && \
-    for project in librevenge-0.0.5 libvisio-0.1.7; do \
-        mkdir -p "${PREFIX}/licenses/${project}" && cp "${project}/COPYING".* "${PREFIX}/licenses/${project}/"; \
-    done && \
-    cp -r debian/patches "${PREFIX}/licenses/libvisio-0.1.7/patches" && \
-    mkdir -p "${PREFIX}/licenses/libemf2svg-1.1.0" && cp libemf2svg-1.1.0/LICENSE "${PREFIX}/licenses/libemf2svg-1.1.0/" && \
+    rm -rf "${PREFIX}/include" "${PREFIX}/lib/pkgconfig" "${PREFIX}/lib/cmake" "${PREFIX}/share" "${PREFIX}"/lib/*.la && \
+    architecture="$(uname -m | sed 's/^x86_64$/amd64/; s/^aarch64$/arm64/')" && \
+    mkdir -p /sbom-root/etc /sbom-root/var/lib/dpkg && \
+    printf '%s\n' 'PRETTY_NAME="Debian GNU/Linux 13 (trixie)"' 'NAME="Debian GNU/Linux"' 'VERSION_ID="13"' \
+        'VERSION_CODENAME=trixie' 'ID=debian' > /sbom-root/etc/os-release && \
+    while read -r directory; do \
+        source="$(sed -n '1s/ .*//p' "${directory}/debian/changelog")" && \
+        version="$(sed -n '1s/^[^(]*(\([^)]*\)).*/\1/p' "${directory}/debian/changelog")" && \
+        licenses="${PREFIX}/licenses/${source}-${version%-*}" && \
+        mkdir -p "${licenses}" && \
+        find "${directory}" -maxdepth 1 -type f \( -name 'COPYING*' -o -name 'LICENSE*' \) -exec cp {} "${licenses}/" \; && \
+        cp "${directory}/debian/copyright" "${licenses}/copyright" && \
+        if [ -d "${directory}/debian/patches" ]; then cp -r "${directory}/debian/patches" "${licenses}/patches"; fi && \
+        sed -n 's/^Package: //p' "${directory}/debian/control" | grep -v -e '-dev$' -e '-doc$' | while read -r binary; do \
+            mkdir -p "/sbom-root/usr/share/doc/${binary}" && \
+            cp "${directory}/debian/copyright" "/sbom-root/usr/share/doc/${binary}/copyright" && \
+            printf '%s\n' "Package: ${binary}" 'Status: install ok installed' "Architecture: ${architecture}" \
+                "Source: ${source}" "Version: ${version}" \
+                "Description: ${binary} built from the Debian source package on UBI 10" '' >> /sbom-root/var/lib/dpkg/status; \
+        done || exit 1; \
+    done < /src/directories && \
     ls "${PREFIX}/lib" > /tmp/own-libraries && \
     readelf --dynamic "${PREFIX}"/bin/* "${PREFIX}"/lib/*.so.*.* | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p' | sort -u | \
         grep -vxF -f /tmp/own-libraries > "${PREFIX}/needed" && \
-    "${PREFIX}/bin/vsd2xhtml" --version
+    "${PREFIX}/bin/vsd2xhtml" --version && "${PREFIX}/bin/emf2svg-conv" --version
 
 # ---------------------------------------------------------------- fonts stage
 # The fonts of the Debian image and the fontconfig rules which choose among them, so the PDFs come out as
@@ -122,12 +164,16 @@ RUN dpkg-query --search '/etc/fonts/*' '/usr/share/fonts/*' '/usr/share/fontconf
     grep -q '/opt/weasyprint/fontconfig/conf.d' /fontconfig/fonts.conf && \
     find /usr/share/fonts -lname '/etc/alternatives/*' -exec sh -c 'ln -sf "$(readlink -f "$1")" "$1"' sh {} \;
 
-# A CycloneDX SBOM of the font packages with their Debian purls and licenses: the rpm database of the final
-# image does not know them.
-FROM anchore/syft:v1.55.0@sha256:4cc92b64ca74ffca4c94d4c8fcc01f217731375300be14d0b6eeb2e82eaa110a AS fonts-sbom
+# CycloneDX SBOMs with Debian purls and licenses, which the rpm database of the final image does not know: the font
+# packages, and the Debian packages the Visio stage builds from their sources.
+FROM anchore/syft:v1.55.0@sha256:4cc92b64ca74ffca4c94d4c8fcc01f217731375300be14d0b6eeb2e82eaa110a AS sbom
 ENV SYFT_FILE_METADATA_SELECTION=none
-COPY --from=fonts /sbom-root /sbom-root
-RUN ["/syft", "scan", "dir:/sbom-root", "--select-catalogers", "dpkg", "--source-name", "debian-fonts", "-o", "cyclonedx-json=/tmp/debian-fonts.cdx.json"]
+COPY --from=fonts /sbom-root /fonts-sbom-root
+COPY --from=visio /sbom-root /visio-sbom-root
+RUN ["/syft", "scan", "dir:/fonts-sbom-root", "--select-catalogers", "dpkg", "--source-name", "debian-fonts", "-o", "cyclonedx-json=/tmp/debian-fonts.cdx.json"]
+# The syft image has no shell: each scan is a RUN of its own
+# hadolint ignore=DL3059
+RUN ["/syft", "scan", "dir:/visio-sbom-root", "--select-catalogers", "dpkg", "--source-name", "visio-tools", "-o", "cyclonedx-json=/tmp/visio-tools.cdx.json"]
 
 # ---------------------------------------------------------------- rootfs stage
 # The runtime is UBI micro: bash and coreutils, but no package manager. Its root filesystem is filled here with
@@ -206,7 +252,7 @@ COPY --from=uv-source /uv /usr/local/bin/uv
 # FONTCONFIG_FILE selects Debian's rules.
 COPY --from=fonts /usr/share/fonts /usr/share/fonts
 COPY --from=fonts /licenses /usr/share/doc
-COPY --from=fonts-sbom /tmp/debian-fonts.cdx.json /usr/share/doc/debian-fonts.cdx.json
+COPY --from=sbom /tmp/debian-fonts.cdx.json /tmp/visio-tools.cdx.json /usr/share/doc/
 COPY --from=fonts /fontconfig /opt/weasyprint/fontconfig
 COPY --from=python /selawik /usr/local/share/fonts/selawik
 ENV FONTCONFIG_FILE=/opt/weasyprint/fontconfig/fonts.conf

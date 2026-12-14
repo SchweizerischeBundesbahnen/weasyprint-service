@@ -625,7 +625,7 @@ The Docker image uses a multi-stage build with the following components:
 
 - **Base image**: [Red Hat UBI 10 micro](https://catalog.redhat.com/software/base-images) (`registry.access.redhat.com/ubi10/ubi-micro`), filled with `dnf --installroot` from the full UBI image, so the runtime has no package manager
 - **Fonts**: the font packages of Debian trixie and their fontconfig rules, so the PDFs stay as they were; their SBOM is in `/usr/share/doc/debian-fonts.cdx.json`
-- **Visio tools**: librevenge, libvisio and libemf2svg, built from their upstream releases
+- **Visio tools**: librevenge, libvisio, libemf2svg and libuemf, built from the source packages of Debian 13 with their Debian patches; their SBOM is in `/usr/share/doc/visio-tools.cdx.json`
 - **Python**: Installed via [uv](https://github.com/astral-sh/uv) from `.tool-versions` file
 - **Package manager**: uv for fast, reproducible dependency management
 - **Runtime user**: Non-root `appuser` (uid 1000)
@@ -653,7 +653,7 @@ Replace 0.0.0 with the desired version number.
 
 The service draws Visio drawings (VSDX, VSD and the other formats of Visio) through [weasyvsdx](https://github.com/grigoriev/weasyvsdx). WeasyPrint draws them natively, so they stay vector in the PDF, with their text selectable. An image counts as a Visio drawing by its media type, `application/vnd.ms-visio.drawing` for VSDX or `application/vnd.visio` for VSD, or by the suffix of a file or URL without a type. This works for `<img>`, `<object>`, `<embed>` and CSS images. The service draws the first page of a drawing.
 
-weasyvsdx runs `vsd2xhtml` of libvisio. The image has libvisio 0.1.7, which weasyvsdx is tested with, built from its upstream release, as UBI has no package of it. It carries the patches of Debian 13 for CVE-2026-106535, backported from libvisio 0.1.11, in `/usr/share/doc/libvisio-0.1.7/patches`. `emf2svg` draws the EMF images inside drawings. Carlito, Caladea and Selawik replace Calibri, Cambria and Segoe UI, the fonts Visio drawings ask for most. All three are under the SIL Open Font License 1.1, which allows them in the image as long as their license travels with them: Carlito and Caladea carry it in `/usr/share/doc/<package>/copyright`, Selawik in `/usr/local/share/fonts/selawik/LICENSE.txt`.
+weasyvsdx runs `vsd2xhtml` of libvisio. The image has libvisio 0.1.7, which weasyvsdx is tested with. UBI has no package of it, so the image builds the Debian 13 source package `libvisio 0.1.7-1+deb13u1`, with the patches of Debian for CVE-2026-106535, backported from libvisio 0.1.11. librevenge, libemf2svg and libuemf come from Debian 13 sources too. Each keeps its license, Debian copyright file and patches in `/usr/share/doc/<source>-<version>`. `emf2svg` draws the EMF images inside drawings. Carlito, Caladea and Selawik replace Calibri, Cambria and Segoe UI, the fonts Visio drawings ask for most. All three are under the SIL Open Font License 1.1, which allows them in the image as long as their license travels with them: Carlito and Caladea carry it in `/usr/share/doc/<package>/copyright`, Selawik in `/usr/local/share/fonts/selawik/LICENSE.txt`.
 
 Beyond these, Symbola (`fonts-symbola`) draws the symbols Word documents take from Wingdings and Symbol. Every font package of the image keeps its license in `/usr/share/doc/<package>/copyright`, and a container structure test asserts it.
 
@@ -706,14 +706,14 @@ Then run the vulnerability scan on your image:
 grype weasyprint-service:0.0.0
 ```
 
-The scan of the image covers its rpm packages, but not the fonts from Debian. The rpm database does not know them, and the scanners ignore the SBOM of the fonts in the image. Scan that SBOM separately:
+The scan of the image covers its rpm packages, but not the fonts from Debian and the Visio tools built from Debian sources. The rpm database does not know them, and the scanners ignore their SBOMs in the image. Both SBOMs name the Debian packages with their Debian purls, so grype matches them against the Debian security data. Scan them separately:
 
 ```bash
-docker run --rm --entrypoint cat weasyprint-service:0.0.0 /usr/share/doc/debian-fonts.cdx.json > debian-fonts.cdx.json
-grype sbom:debian-fonts.cdx.json
+for sbom in debian-fonts visio-tools; do
+  docker run --rm --entrypoint cat weasyprint-service:0.0.0 "/usr/share/doc/${sbom}.cdx.json" > "${sbom}.cdx.json"
+  grype "sbom:${sbom}.cdx.json"
+done
 ```
-
-No scanner sees librevenge, libvisio and libemf2svg, which the image builds from their releases.
 
 #### tox
 

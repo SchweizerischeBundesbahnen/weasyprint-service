@@ -1,0 +1,10 @@
+---
+# CodeQL model pack: treats workflows and actions owned by this organisation as trusted,
+# so `actions/unpinned-tag` does not flag shared reusable workflows referenced at @main.
+# Picked up automatically by default setup and by advanced setup.
+name: schweizerischebundesbahnen/actions-trusted-owner
+version: 0.0.0
+library: true
+extensionTargets:
+  codeql/actions-all: '*'
+dataExtensions: [models/**/*.yml]

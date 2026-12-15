@@ -124,7 +124,7 @@ RUN dpkg-query --search '/etc/fonts/*' '/usr/share/fonts/*' '/usr/share/fontconf
 
 # A CycloneDX SBOM of the font packages with their Debian purls and licenses: the rpm database of the final
 # image does not know them.
-FROM anchore/syft:v1.55.0@sha256:4cc92b64ca74ffca4c94d4c8fcc01f217731375300be14d0b6eeb2e82eaa110a AS fonts-sbom
+FROM anchore/syft:v1.57.2@sha256:e97e20b6e6d1699c60296b66ab337941724f9bd06ac279d893eda89601fc4b2a AS fonts-sbom
 ENV SYFT_FILE_METADATA_SELECTION=none
 COPY --from=fonts /sbom-root /sbom-root
 RUN ["/syft", "scan", "dir:/sbom-root", "--select-catalogers", "dpkg", "--source-name", "debian-fonts", "-o", "cyclonedx-json=/tmp/debian-fonts.cdx.json"]

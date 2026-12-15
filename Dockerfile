@@ -181,7 +181,7 @@ RUN ["/syft", "scan", "dir:/visio-sbom-root", "--select-catalogers", "dpkg", "--
 # microdnf and rpm stay out of it. Pango for WeasyPrint, with HarfBuzz, whose package carries
 # libharfbuzz-subset, fontconfig for fc-cache, and the libraries the Visio tools link, by their soname.
 # The packages of UBI micro are upgraded first: the digest pins only the start, the fixes of the repository apply.
-FROM registry.access.redhat.com/ubi10/ubi-micro:10.3@sha256:ac15ee06158c6e68d17dafba8725ffd865d06fa7f809e3ff62d87342d16709c5 AS micro
+FROM registry.access.redhat.com/ubi10/ubi-micro:10.3-1796805101@sha256:ac15ee06158c6e68d17dafba8725ffd865d06fa7f809e3ff62d87342d16709c5 AS micro
 FROM registry.access.redhat.com/ubi10/ubi:10.3-1797240951@sha256:dd6d48c8ee2c9f29f76f8b00edbd936a8993980a0804140a9cb5a1a90533b992 AS rootfs
 COPY --from=micro / /rootfs
 COPY --from=visio /opt/visio /rootfs/opt/visio

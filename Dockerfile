@@ -10,7 +10,7 @@ FROM ghcr.io/astral-sh/uv:0.13.15@sha256:9e1afff0fa28872489c48436636abdb8b81f1a7
 # UBI has no boost-devel and no gperf either: the headers of boost 1.83, the release of RHEL 10, and gperf 3.1 come
 # from their releases. The libraries the tools link come from UBI: their sonames go to /opt/visio/needed, which the
 # rootfs stage installs by the capability of each.
-FROM registry.access.redhat.com/ubi10/ubi:10.3-1797240951@sha256:dd6d48c8ee2c9f29f76f8b00edbd936a8993980a0804140a9cb5a1a90533b992 AS visio
+FROM registry.access.redhat.com/ubi10/ubi:10.3-1797316290@sha256:0edef6e6b251ed736c36d5d323c8032feddda439a6159a68ff5e6400e04394b8 AS visio
 # hadolint ignore=DL3041
 RUN dnf --assumeyes --setopt=install_weak_deps=0 install \
         binutils bzip2 cmake diffutils findutils fontconfig-devel freetype-devel gcc-c++ libicu-devel \
@@ -166,7 +166,7 @@ RUN dpkg-query --search '/etc/fonts/*' '/usr/share/fonts/*' '/usr/share/fontconf
 
 # CycloneDX SBOMs with Debian purls and licenses, which the rpm database of the final image does not know: the font
 # packages, and the Debian packages the Visio stage builds from their sources.
-FROM anchore/syft:v1.55.0@sha256:4cc92b64ca74ffca4c94d4c8fcc01f217731375300be14d0b6eeb2e82eaa110a AS sbom
+FROM anchore/syft:v1.57.2@sha256:e97e20b6e6d1699c60296b66ab337941724f9bd06ac279d893eda89601fc4b2a AS sbom
 ENV SYFT_FILE_METADATA_SELECTION=none
 COPY --from=fonts /sbom-root /fonts-sbom-root
 COPY --from=visio /sbom-root /visio-sbom-root
@@ -182,7 +182,7 @@ RUN ["/syft", "scan", "dir:/visio-sbom-root", "--select-catalogers", "dpkg", "--
 # libharfbuzz-subset, fontconfig for fc-cache, and the libraries the Visio tools link, by their soname.
 # The packages of UBI micro are upgraded first: the digest pins only the start, the fixes of the repository apply.
 FROM registry.access.redhat.com/ubi10/ubi-micro:10.3-1796805101@sha256:ac15ee06158c6e68d17dafba8725ffd865d06fa7f809e3ff62d87342d16709c5 AS micro
-FROM registry.access.redhat.com/ubi10/ubi:10.3-1797240951@sha256:dd6d48c8ee2c9f29f76f8b00edbd936a8993980a0804140a9cb5a1a90533b992 AS rootfs
+FROM registry.access.redhat.com/ubi10/ubi:10.3-1797316290@sha256:0edef6e6b251ed736c36d5d323c8032feddda439a6159a68ff5e6400e04394b8 AS rootfs
 COPY --from=micro / /rootfs
 COPY --from=visio /opt/visio /rootfs/opt/visio
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
@@ -201,7 +201,7 @@ RUN mapfile -t needed < <(sed 's/$/()(64bit)/' /rootfs/opt/visio/needed) && \
 
 # ---------------------------------------------------------------- python stage
 # Python and the venv are installed where awk and the other tools exist, at the paths the runtime uses.
-FROM registry.access.redhat.com/ubi10/ubi:10.3-1797240951@sha256:dd6d48c8ee2c9f29f76f8b00edbd936a8993980a0804140a9cb5a1a90533b992 AS python
+FROM registry.access.redhat.com/ubi10/ubi:10.3-1797316290@sha256:0edef6e6b251ed736c36d5d323c8032feddda439a6159a68ff5e6400e04394b8 AS python
 COPY --from=uv-source /uv /usr/local/bin/uv
 WORKDIR /opt/weasyprint
 COPY .tool-versions pyproject.toml uv.lock ./

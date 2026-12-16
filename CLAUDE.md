@@ -190,6 +190,7 @@ grype weasyprint-service:0.0.0
 **General Configuration:**
 - `LOG_LEVEL`: Logging verbosity (DEBUG, INFO, WARNING, ERROR, CRITICAL) - defaults to INFO
 - `LOG_DIR`: Directory for log files (defaults to `/opt/weasyprint/logs`)
+- `LOG_FORMAT`: `text` (default) or `json`, case-insensitive. `json` writes one object per line (`timestamp` in UTC, `level`, `logger`, `message`, plus `exception` or `stack_info`) through `JsonFormatter`, to the console and the file. An unknown value logs a warning and falls back to `text`
 - `WEASYPRINT_SERVICE_VERSION`: Service version (set during build)
 - `WEASYPRINT_SERVICE_BUILD_TIMESTAMP`: Build timestamp (set during build)
 - `GRACEFUL_SHUTDOWN_TIMEOUT`: Seconds uvicorn waits for running requests on SIGTERM (1-300, default: 30)

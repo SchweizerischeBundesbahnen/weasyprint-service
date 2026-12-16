@@ -7,6 +7,7 @@ services:
     init: true  # Enable init process (equivalent to using tini)
     environment:
       - LOG_LEVEL=${LOG_LEVEL:-INFO}  # Can be DEBUG, INFO, WARNING, ERROR, CRITICAL
+      - LOG_FORMAT=${LOG_FORMAT:-text}  # Can be text or json
       - PYTHONUNBUFFERED=1  # Ensures Python output is sent straight to container logs
     volumes:
       - weasyprint_service_logs:/opt/weasyprint/logs  # Use named volume for logs

@@ -281,7 +281,14 @@ The service includes a robust logging system with the following features:
 
 - Log files are stored in `/opt/weasyprint/logs` directory
 - Log level can be configured via `LOG_LEVEL` environment variable (default: INFO)
-- Log format: `timestamp - logger name - log level - message`
+- Log format can be configured via `LOG_FORMAT` environment variable: `text` (default) or `json`
+- The `text` format: `timestamp - logger name - log level - message`
+- The `json` format writes one JSON object per line, to the console and the log file, for log collectors such as Fluent Bit. A traceback goes into `exception`, in the same line. An unknown value logs a warning and falls back to `text`:
+
+  ```json
+  {"timestamp": "2026-12-14T11:50:44.948+00:00", "level": "INFO", "logger": "app.weasyprint_controller", "message": "..."}
+  ```
+
 - Each service start creates a new timestamped log file
 - The messages uvicorn writes itself (startup, shutdown, errors) use the same format and the same file, under the `uvicorn.error` logger name
 - Per-request access lines are written at DEBUG level only. The Docker healthcheck calls `/health` every 5 seconds and Prometheus scrapes `/metrics`, so at INFO those lines would bury everything else

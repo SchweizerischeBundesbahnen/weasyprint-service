@@ -1,4 +1,5 @@
 import argparse
+import json
 import logging
 import os
 from datetime import UTC, datetime
@@ -18,6 +19,51 @@ logger = logging.getLogger(__name__)
 DEFAULT_GRACEFUL_SHUTDOWN_TIMEOUT = 30
 MIN_GRACEFUL_SHUTDOWN_TIMEOUT = 1
 MAX_GRACEFUL_SHUTDOWN_TIMEOUT = 300
+
+# Log formats selected by LOG_FORMAT
+LOG_FORMAT_TEXT = "text"
+LOG_FORMAT_JSON = "json"
+TEXT_LOG_FORMAT = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+
+
+class JsonFormatter(logging.Formatter):
+    """
+    Format a log record as one JSON object on one line, for log collectors.
+
+    The object has a UTC timestamp, the level, the logger name and the message. A traceback goes into
+    ``exception`` and a stack into ``stack_info``, so a record stays one line. ``json.dumps`` escapes
+    non-ASCII characters, so the output does not depend on the encoding of the console.
+    """
+
+    def format(self, record: logging.LogRecord) -> str:
+        """Return the record as a JSON object."""
+        entry = {
+            "timestamp": datetime.fromtimestamp(record.created, tz=UTC).isoformat(timespec="milliseconds"),
+            "level": record.levelname,
+            "logger": record.name,
+            "message": record.getMessage(),
+        }
+        if record.exc_info:
+            entry["exception"] = self.formatException(record.exc_info)
+        elif record.exc_text:
+            entry["exception"] = record.exc_text
+        if record.stack_info:
+            entry["stack_info"] = self.formatStack(record.stack_info)
+        return json.dumps(entry, default=str)
+
+
+def get_log_formatter() -> tuple[logging.Formatter, str | None]:
+    """
+    Build the formatter selected by the LOG_FORMAT variable: ``text`` (default) or ``json``, case-insensitive.
+
+    Returns:
+        The formatter, and a warning to log once the handlers exist when the value is unknown and falls back to text.
+    """
+    value = os.getenv("LOG_FORMAT", LOG_FORMAT_TEXT).strip().lower()
+    if value == LOG_FORMAT_JSON:
+        return JsonFormatter(), None
+    warning = None if value in {"", LOG_FORMAT_TEXT} else f"Unknown LOG_FORMAT '{value}', using '{LOG_FORMAT_TEXT}'"
+    return logging.Formatter(TEXT_LOG_FORMAT), warning
 
 
 def get_graceful_shutdown_timeout() -> int:
@@ -85,7 +131,7 @@ def setup_logging() -> Path:
     - Sets log level from LOG_LEVEL environment variable (defaults to INFO)
     - Creates timestamped log files in /opt/weasyprint/logs directory
     - Configures both file and console logging handlers
-    - Uses format: timestamp - logger name - log level - message
+    - Uses the format of LOG_FORMAT: text (timestamp - logger name - log level - message) or json (one object per line)
 
     The log files are not rotated and a new file is created on each service start.
 
@@ -108,7 +154,7 @@ def setup_logging() -> Path:
     log_file = log_dir / f"weasyprint-service_{current_time}.log"
 
     # Configure logging format
-    formatter = logging.Formatter("%(asctime)s - %(name)s - %(levelname)s - %(message)s")
+    formatter, format_warning = get_log_formatter()
 
     # Configure file handler (no rotation)
     file_handler = logging.FileHandler(
@@ -139,6 +185,8 @@ def setup_logging() -> Path:
     # Force immediate file creation
     root_logger.info(f"Logging initialized with level: {log_level}")
     root_logger.info(f"Log file: {log_file}")
+    if format_warning:
+        root_logger.warning(format_warning)
 
     # Ensure everything is written
     for handler in root_logger.handlers:

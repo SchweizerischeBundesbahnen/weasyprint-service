@@ -148,6 +148,9 @@ max-args = 10
     "T201",    # this script is a CLI, printing is its output
     "PLC0415", # optional dependencies are imported where they are used
 ]
+"scripts/check_debian_sources.py" = [
+    "T201",    # this script is a CLI, printing is its output
+]
 "repro/*" = [
     "T201",    # a standalone repro reports through stdout
     "PLC0415", # the service patch is imported only with --patch

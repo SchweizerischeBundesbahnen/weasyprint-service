@@ -245,9 +245,6 @@ RUN .venv/bin/python -c "import zipfile; archive = zipfile.ZipFile('/tmp/selawik
 FROM scratch
 COPY --from=rootfs /rootfs /
 
-# Copy uv binary from source stage
-COPY --from=uv-source /uv /usr/local/bin/uv
-
 # The fonts of the Debian image, their copyright files and their SBOM. No rpm package owns these paths.
 # FONTCONFIG_FILE selects Debian's rules.
 COPY --from=fonts /usr/share/fonts /usr/share/fonts
@@ -262,13 +259,11 @@ ENV WORKING_DIR="/opt/weasyprint" \
     WEASYPRINT_SERVICE_VERSION=${APP_IMAGE_VERSION} \
     PORT=9080 \
     METRICS_PORT=9180 \
-    LOG_LEVEL=INFO \
-    UV_PYTHON_INSTALL_DIR=/opt/python
+    LOG_LEVEL=INFO
 
 WORKDIR ${WORKING_DIR}
 
-# Copy Python version file and dependency files
-COPY .tool-versions pyproject.toml uv.lock ./
+# Python and the venv the python stage built with uv. The runtime has no uv: the venv is first in PATH.
 COPY --from=python /opt/python /opt/python
 COPY --from=python /opt/weasyprint/.venv /opt/weasyprint/.venv
 COPY --from=python /opt/weasyprint/dictionaries /opt/weasyprint/dictionaries

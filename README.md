@@ -731,7 +731,7 @@ The workflow `.github/workflows/vulnerability-scan.yml` runs every day, on pull 
 3. grype on the SBOM of the Visio tools does the same.
 4. `scripts/check_debian_sources.py` fails when Debian 13 has a newer revision of a source the image builds.
 
-The SBOM scans fail at any severity, because Debian rates the fixes it ships: it rated CVE-2026-106535 of libvisio Medium. A scheduled run that fails opens an issue with the `security` label, or comments on the open one. Run the source check locally:
+The SBOM scans fail at any severity, because Debian rates the fixes it ships: it rated CVE-2026-106535 of libvisio Medium. Each grype scan uploads its SARIF to code scanning: the findings show in the Security tab and on the pull request. A scheduled run that fails opens an issue with the `security` label, or comments on the open one. Run the source check locally:
 
 ```bash
 uv run python scripts/check_debian_sources.py

@@ -1,5 +1,13 @@
 # Changelog
 
+## [70.0.10](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/compare/v70.0.9...v70.0.10) (2026-12-18)
+
+
+### Bug Fixes
+
+* **deps:** update dependency fastapi to v0.168.1 ([a1e2be4](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/commit/a1e2be4f5c69acd0a58959f9f391cbbe8ea0eaab))
+* **deps:** update registry.access.redhat.com/ubi10/ubi-micro docker tag to v10.3-1797495513 ([a66e7e8](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/commit/a66e7e82eb48cb42ffda3986b9491f715a7b6516))
+
 ## [70.0.9](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/compare/v70.0.8...v70.0.9) (2026-12-17)
 
 

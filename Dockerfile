@@ -118,7 +118,7 @@ RUN find "${PREFIX}/bin" -type f ! -name vsd2xhtml ! -name vsd2raw ! -name emf2s
 # symbols Word documents take from Wingdings and Symbol. The fontconfig package of UBI requires
 # default-fonts-core-sans, whose Noto Sans would take sans-serif from DejaVu Sans: the rules reject the fonts
 # of that package, which stay installed so that no file of an rpm package changes.
-FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS fonts
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS fonts
 # hadolint ignore=DL3008
 RUN apt-get update && \
     apt-get --yes --no-install-recommends install \

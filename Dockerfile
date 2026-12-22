@@ -10,7 +10,7 @@ FROM ghcr.io/astral-sh/uv:0.13.17@sha256:8378047194bd6f361220fb1a9af9cebb3f348ae
 # UBI has no boost-devel and no gperf either: the headers of boost 1.83, the release of RHEL 10, and gperf 3.1 come
 # from their releases. The libraries the tools link come from UBI: their sonames go to /opt/visio/needed, which the
 # rootfs stage installs by the capability of each.
-FROM registry.access.redhat.com/ubi10/ubi:10.3-1797316290@sha256:0edef6e6b251ed736c36d5d323c8032feddda439a6159a68ff5e6400e04394b8 AS visio
+FROM registry.access.redhat.com/ubi10/ubi:10.3-1797916092@sha256:ed981255cbea5a1bab30f599846805f28e16c15eb56a8c3d780978cf2fa0c552 AS visio
 # hadolint ignore=DL3041
 RUN dnf --assumeyes --setopt=install_weak_deps=0 install \
         binutils bzip2 cmake diffutils findutils fontconfig-devel freetype-devel gcc-c++ libicu-devel \
@@ -182,7 +182,7 @@ RUN ["/syft", "scan", "dir:/visio-sbom-root", "--select-catalogers", "dpkg", "--
 # libharfbuzz-subset, fontconfig for fc-cache, and the libraries the Visio tools link, by their soname.
 # The packages of UBI micro are upgraded first: the digest pins only the start, the fixes of the repository apply.
 FROM registry.access.redhat.com/ubi10/ubi-micro:10.3-1797495513@sha256:1521ee33ad17174d49e378027232eaf0ca114288e4db3a1d9e6a1a73febfd805 AS micro
-FROM registry.access.redhat.com/ubi10/ubi:10.3-1797316290@sha256:0edef6e6b251ed736c36d5d323c8032feddda439a6159a68ff5e6400e04394b8 AS rootfs
+FROM registry.access.redhat.com/ubi10/ubi:10.3-1797916092@sha256:ed981255cbea5a1bab30f599846805f28e16c15eb56a8c3d780978cf2fa0c552 AS rootfs
 COPY --from=micro / /rootfs
 COPY --from=visio /opt/visio /rootfs/opt/visio
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
@@ -201,7 +201,7 @@ RUN mapfile -t needed < <(sed 's/$/()(64bit)/' /rootfs/opt/visio/needed) && \
 
 # ---------------------------------------------------------------- python stage
 # Python and the venv are installed where awk and the other tools exist, at the paths the runtime uses.
-FROM registry.access.redhat.com/ubi10/ubi:10.3-1797316290@sha256:0edef6e6b251ed736c36d5d323c8032feddda439a6159a68ff5e6400e04394b8 AS python
+FROM registry.access.redhat.com/ubi10/ubi:10.3-1797916092@sha256:ed981255cbea5a1bab30f599846805f28e16c15eb56a8c3d780978cf2fa0c552 AS python
 COPY --from=uv-source /uv /usr/local/bin/uv
 WORKDIR /opt/weasyprint
 COPY .tool-versions pyproject.toml uv.lock ./

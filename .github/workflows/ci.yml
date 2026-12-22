@@ -73,7 +73,6 @@ jobs:
       pull-requests: write
     with:
       release-type: simple
-      include-v-in-tag: false
   # Each platform builds on a runner of its own architecture: the Visio stage compiles C++, which takes far longer under QEMU
   docker-build:
     needs: [verify-with-tox, release-please]

@@ -235,8 +235,9 @@ RUN DICT_DIR="$(.venv/bin/python -c 'import os, pyphen; print(os.path.dirname(st
 # text, which the SIL Open Font License asks to travel with each copy, so LICENSE.txt of the 1.01 tag goes along.
 ADD --checksum=sha256:3f62c51e05e3b5a1e6241cf92a371f0be2ea1183aa87b30718bbd40832a8d423 \
     https://github.com/microsoft/Selawik/releases/download/1.01/Selawik_Release.zip /tmp/selawik.zip
-COPY --chmod=644 licenses/LICENSE.selawik /selawik/LICENSE.txt
-RUN .venv/bin/python -c "import zipfile; archive = zipfile.ZipFile('/tmp/selawik.zip'); archive.extractall('/selawik', [name for name in archive.namelist() if name.endswith('.ttf')])"
+COPY licenses/LICENSE.selawik /selawik/LICENSE.txt
+RUN .venv/bin/python -c "import zipfile; archive = zipfile.ZipFile('/tmp/selawik.zip'); archive.extractall('/selawik', [name for name in archive.namelist() if name.endswith('.ttf')])" && \
+    chmod 644 /selawik/LICENSE.txt
 
 # -------------------------------------------------------------- runtime stage
 # Red Hat backports fixes into the releases of RHEL 10, so the scanners report no high or critical finding

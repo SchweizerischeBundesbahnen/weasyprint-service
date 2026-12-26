@@ -15,6 +15,7 @@ Exits 1 when a source is behind Debian 13 or when Debian cannot be asked.
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import re
 import sys
@@ -156,8 +157,11 @@ def _request_versions(package: str) -> list[dict]:
     """The versions sources.debian.org knows of a source package, with their suites, in one request."""
     url = SOURCES_API.format(package=urllib.parse.quote(package))
     request = urllib.request.Request(url, headers={"User-Agent": "weasyprint-service-check"})  # noqa: S310 - a fixed https URL
-    with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310 - a fixed https URL
-        return json.load(response).get("versions", [])
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310 - a fixed https URL
+            return json.load(response).get("versions", [])
+    except http.client.HTTPException as error:  # an answer cut off in its middle, which is no OSError
+        raise ConnectionError(f"{type(error).__name__}: {error}") from error
 
 
 def check(sources: Iterable[Source], fetch: Callable[[str], list[dict]] | None = None) -> list[Result]:

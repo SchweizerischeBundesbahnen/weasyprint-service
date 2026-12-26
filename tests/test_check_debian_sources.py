@@ -1,5 +1,6 @@
 """Tests for scripts/check_debian_sources.py, which compares the Debian sources of the Dockerfile with Debian 13."""
 
+import http.client
 import importlib.util
 import io
 import json
@@ -127,6 +128,19 @@ def test_fetch_versions_asks_again_after_a_transient_error(error: OSError) -> No
     with patch.object(check_debian_sources.urllib.request, "urlopen", side_effect=[error, body]), patch.object(check_debian_sources.time, "sleep") as sleep:
         assert check_debian_sources.fetch_versions("libvisio") == [{"version": "1-1", "suites": ["trixie"]}]
     sleep.assert_called_once_with(check_debian_sources.RETRY_DELAYS[0])
+
+
+def test_an_interrupted_answer_is_asked_again_and_then_an_error() -> None:
+    """A connection closed in the middle of the body is no OSError of its own: it is retried, and never stops the check."""
+    interrupted = http.client.IncompleteRead(b"{", 10)
+    body = io.BytesIO(json.dumps({"versions": [{"version": "1-1", "suites": ["trixie"]}]}).encode())
+    with patch.object(check_debian_sources.urllib.request, "urlopen"), patch.object(check_debian_sources.time, "sleep"):
+        with patch.object(check_debian_sources.json, "load", side_effect=[interrupted, json.load(body)]):
+            assert check_debian_sources.fetch_versions("libvisio") == [{"version": "1-1", "suites": ["trixie"]}]
+        with patch.object(check_debian_sources.json, "load", side_effect=interrupted):
+            (result,) = check_debian_sources.check([Source("libvisio", "1-1")])
+    assert result.error is not None
+    assert "IncompleteRead" in result.error
 
 
 def test_check_fails_when_the_server_stays_unavailable() -> None:

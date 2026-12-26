@@ -180,6 +180,7 @@ RUN ["/syft", "scan", "dir:/visio-sbom-root", "--select-catalogers", "dpkg", "--
 # dnf --installroot from the full UBI image, so the rpm database of the runtime lists every package, and dnf,
 # microdnf and rpm stay out of it. Pango for WeasyPrint, with HarfBuzz, whose package carries
 # libharfbuzz-subset, fontconfig for fc-cache, and the libraries the Visio tools link, by their soname.
+# ca-certificates is the trust store of the HTTPS resources a document loads: UBI micro has none.
 # The packages of UBI micro are upgraded first: the digest pins only the start, the fixes of the repository apply.
 FROM registry.access.redhat.com/ubi10/ubi-micro:10.3-1797495513@sha256:1521ee33ad17174d49e378027232eaf0ca114288e4db3a1d9e6a1a73febfd805 AS micro
 FROM registry.access.redhat.com/ubi10/ubi:10.3-1797916092@sha256:ed981255cbea5a1bab30f599846805f28e16c15eb56a8c3d780978cf2fa0c552 AS rootfs
@@ -190,7 +191,7 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 RUN mapfile -t needed < <(sed 's/$/()(64bit)/' /rootfs/opt/visio/needed) && \
     dnf --assumeyes --installroot=/rootfs --releasever=10 --nodocs upgrade && \
     dnf --assumeyes --installroot=/rootfs --releasever=10 --setopt=install_weak_deps=0 --nodocs install \
-        fontconfig harfbuzz pango "${needed[@]}" && \
+        ca-certificates fontconfig harfbuzz pango "${needed[@]}" && \
     dnf --installroot=/rootfs clean all && \
     rm -rf /rootfs/var/cache/dnf /rootfs/var/log/dnf* && \
     useradd --root /rootfs --uid 1000 --user-group --create-home --shell /bin/bash appuser && \

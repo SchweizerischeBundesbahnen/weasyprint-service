@@ -29,6 +29,11 @@ commandTests:
     command: sh
     args: [-c, '! command -v curl']
     exitCode: 0
+  # Without a trust store every https:// image, stylesheet and font fails verification and is left out of the PDF
+  - name: The external resource fetcher has CA certificates
+    command: python
+    args: [-c, 'import sys; from app.external_resources import tls_context; sys.exit(None if tls_context().cert_store_stats()["x509_ca"] else "no CA certificate is loaded")']
+    exitCode: 0
   # Every package installs from a wheel, the image needs no compiler
   - name: A C compiler should not be installed
     command: sh

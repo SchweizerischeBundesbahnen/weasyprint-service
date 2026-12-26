@@ -232,11 +232,10 @@ RUN DICT_DIR="$(.venv/bin/python -c 'import os, pyphen; print(os.path.dirname(st
 
 # Selawik, the open fallback Microsoft made for Segoe UI, which Visio drawings ask for. Neither Debian nor UBI
 # has a package of it: the release of microsoft/Selawik, checked by its SHA-256. Its fonts carry no license
-# text, which the SIL Open Font License asks to travel with each copy, so the license of the release goes along.
+# text, which the SIL Open Font License asks to travel with each copy, so LICENSE.txt of the 1.01 tag goes along.
 ADD --checksum=sha256:3f62c51e05e3b5a1e6241cf92a371f0be2ea1183aa87b30718bbd40832a8d423 \
     https://github.com/microsoft/Selawik/releases/download/1.01/Selawik_Release.zip /tmp/selawik.zip
-ADD --checksum=sha256:77b7c2506d4efb22e09c8ccf10159f4956eab3ef7c007fef95de136bcf45300c \
-    https://raw.githubusercontent.com/microsoft/Selawik/1.01/LICENSE.txt /selawik/LICENSE.txt
+COPY licenses/LICENSE.selawik /selawik/LICENSE.txt
 RUN .venv/bin/python -c "import zipfile; archive = zipfile.ZipFile('/tmp/selawik.zip'); archive.extractall('/selawik', [name for name in archive.namelist() if name.endswith('.ttf')])" && \
     chmod 644 /selawik/LICENSE.txt
 

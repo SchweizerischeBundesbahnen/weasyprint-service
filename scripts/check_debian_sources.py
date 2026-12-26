@@ -15,12 +15,16 @@ Exits 1 when a source is behind Debian 13 or when Debian cannot be asked.
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import re
 import sys
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
+from http import HTTPStatus
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -29,6 +33,8 @@ if TYPE_CHECKING:
 
 SUITE = "trixie"
 SOURCES_API = "https://sources.debian.org/api/src/{package}/"
+# sources.debian.org answers 503 for minutes at a time: the pauses in seconds before the second, third and fourth attempt
+RETRY_DELAYS = (10, 30, 60)
 DEBIAN_TARBALL = re.compile(r"https://snapshot\.debian\.org/archive/[^\s]+/(?P<package>[a-z0-9][a-z0-9.+-]+)_(?P<version>[^/\s_]+)\.debian\.tar\.xz")
 
 
@@ -129,12 +135,33 @@ def newest_in_suite(versions: Iterable[dict], suite: str = SUITE) -> str | None:
     return newest
 
 
+def _is_transient(error: OSError) -> bool:
+    """A later attempt may succeed: the server is overloaded or failing, or the network is."""
+    return not isinstance(error, urllib.error.HTTPError) or error.code == HTTPStatus.TOO_MANY_REQUESTS or error.code >= HTTPStatus.INTERNAL_SERVER_ERROR
+
+
 def fetch_versions(package: str) -> list[dict]:
-    """The versions sources.debian.org knows of a source package, with their suites."""
+    """The versions sources.debian.org knows of a source package, asked again after a transient error."""
+    for delay in RETRY_DELAYS:
+        try:
+            return _request_versions(package)
+        except OSError as error:
+            if not _is_transient(error):
+                raise
+            print(f"{package}: {error}, next attempt in {delay} s", file=sys.stderr)
+        time.sleep(delay)
+    return _request_versions(package)
+
+
+def _request_versions(package: str) -> list[dict]:
+    """The versions sources.debian.org knows of a source package, with their suites, in one request."""
     url = SOURCES_API.format(package=urllib.parse.quote(package))
     request = urllib.request.Request(url, headers={"User-Agent": "weasyprint-service-check"})  # noqa: S310 - a fixed https URL
-    with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310 - a fixed https URL
-        return json.load(response).get("versions", [])
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310 - a fixed https URL
+            return json.load(response).get("versions", [])
+    except http.client.HTTPException as error:  # an answer cut off in its middle, which is no OSError
+        raise ConnectionError(f"{type(error).__name__}: {error}") from error
 
 
 def check(sources: Iterable[Source], fetch: Callable[[str], list[dict]] | None = None) -> list[Result]:

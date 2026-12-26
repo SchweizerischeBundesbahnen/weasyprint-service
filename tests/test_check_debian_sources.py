@@ -4,9 +4,11 @@ import importlib.util
 import io
 import json
 import sys
+import urllib.error
+from email.message import Message
 from pathlib import Path
 from types import ModuleType
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 import pytest
 
@@ -112,6 +114,41 @@ def test_fetch_versions_reads_the_versions_of_sources_debian_org() -> None:
     request = urlopen.call_args.args[0]
     assert request.full_url == "https://sources.debian.org/api/src/libvisio/"
     assert request.get_header("User-agent") == "weasyprint-service-check"
+
+
+def _http_error(code: int) -> urllib.error.HTTPError:
+    return urllib.error.HTTPError("https://sources.debian.org/api/src/libvisio/", code, "error", Message(), None)
+
+
+@pytest.mark.parametrize("error", [_http_error(503), _http_error(429), urllib.error.URLError("timed out"), TimeoutError("timed out")])
+def test_fetch_versions_asks_again_after_a_transient_error(error: OSError) -> None:
+    """An overloaded server or a network error is retried after a pause, and the answer counts."""
+    body = io.BytesIO(json.dumps({"versions": [{"version": "1-1", "suites": ["trixie"]}]}).encode())
+    with patch.object(check_debian_sources.urllib.request, "urlopen", side_effect=[error, body]), patch.object(check_debian_sources.time, "sleep") as sleep:
+        assert check_debian_sources.fetch_versions("libvisio") == [{"version": "1-1", "suites": ["trixie"]}]
+    sleep.assert_called_once_with(check_debian_sources.RETRY_DELAYS[0])
+
+
+def test_check_fails_when_the_server_stays_unavailable() -> None:
+    """After the last attempt the source is an error: an unknown version is no pass."""
+    with patch.object(check_debian_sources.urllib.request, "urlopen", side_effect=_http_error(503)) as urlopen, patch.object(check_debian_sources.time, "sleep") as sleep:
+        results = check_debian_sources.check([Source("libvisio", "1-1")])
+    assert urlopen.call_count == len(check_debian_sources.RETRY_DELAYS) + 1
+    assert sleep.call_args_list == [call(delay) for delay in check_debian_sources.RETRY_DELAYS]
+    _, passed = check_debian_sources.report(results)
+    assert not passed
+
+
+def test_fetch_versions_does_not_retry_a_missing_package() -> None:
+    """A 404 stays a 404: it fails at once."""
+    with (
+        patch.object(check_debian_sources.urllib.request, "urlopen", side_effect=_http_error(404)) as urlopen,
+        patch.object(check_debian_sources.time, "sleep") as sleep,
+        pytest.raises(urllib.error.HTTPError),
+    ):
+        check_debian_sources.fetch_versions("libvisio")
+    urlopen.assert_called_once()
+    sleep.assert_not_called()
 
 
 def test_main_prints_the_table_and_fails_on_an_outdated_source(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

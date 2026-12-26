@@ -1,5 +1,5 @@
 # Copy uv from official image (version matches .tool-versions)
-FROM ghcr.io/astral-sh/uv:0.13.17@sha256:8378047194bd6f361220fb1a9af9cebb3f348ae967f2c7d5997d47fc3dd64fe9 AS uv-source
+FROM ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f AS uv-source
 
 # ---------------------------------------------------------------- Visio stage
 # UBI has no libvisio and no emf2svg, so this stage builds them from the source packages of Debian 13, checked by
@@ -10,7 +10,7 @@ FROM ghcr.io/astral-sh/uv:0.13.17@sha256:8378047194bd6f361220fb1a9af9cebb3f348ae
 # UBI has no boost-devel and no gperf either: the headers of boost 1.83, the release of RHEL 10, and gperf 3.1 come
 # from their releases. The libraries the tools link come from UBI: their sonames go to /opt/visio/needed, which the
 # rootfs stage installs by the capability of each.
-FROM registry.access.redhat.com/ubi10/ubi:10.3-1797316290@sha256:0edef6e6b251ed736c36d5d323c8032feddda439a6159a68ff5e6400e04394b8 AS visio
+FROM registry.access.redhat.com/ubi10/ubi:10.3-1797916092@sha256:ed981255cbea5a1bab30f599846805f28e16c15eb56a8c3d780978cf2fa0c552 AS visio
 # hadolint ignore=DL3041
 RUN dnf --assumeyes --setopt=install_weak_deps=0 install \
         binutils bzip2 cmake diffutils findutils fontconfig-devel freetype-devel gcc-c++ libicu-devel \
@@ -118,7 +118,7 @@ RUN find "${PREFIX}/bin" -type f ! -name vsd2xhtml ! -name vsd2raw ! -name emf2s
 # symbols Word documents take from Wingdings and Symbol. The fontconfig package of UBI requires
 # default-fonts-core-sans, whose Noto Sans would take sans-serif from DejaVu Sans: the rules reject the fonts
 # of that package, which stay installed so that no file of an rpm package changes.
-FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS fonts
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS fonts
 # hadolint ignore=DL3008
 RUN apt-get update && \
     apt-get --yes --no-install-recommends install \
@@ -166,7 +166,7 @@ RUN dpkg-query --search '/etc/fonts/*' '/usr/share/fonts/*' '/usr/share/fontconf
 
 # CycloneDX SBOMs with Debian purls and licenses, which the rpm database of the final image does not know: the font
 # packages, and the Debian packages the Visio stage builds from their sources.
-FROM anchore/syft:v1.57.2@sha256:e97e20b6e6d1699c60296b66ab337941724f9bd06ac279d893eda89601fc4b2a AS sbom
+FROM anchore/syft:v1.58.0@sha256:1be4f32a53fdf0e20751603b88a26853044648089a017cc5cad7f5778a9fda03 AS sbom
 ENV SYFT_FILE_METADATA_SELECTION=none
 COPY --from=fonts /sbom-root /fonts-sbom-root
 COPY --from=visio /sbom-root /visio-sbom-root
@@ -180,9 +180,10 @@ RUN ["/syft", "scan", "dir:/visio-sbom-root", "--select-catalogers", "dpkg", "--
 # dnf --installroot from the full UBI image, so the rpm database of the runtime lists every package, and dnf,
 # microdnf and rpm stay out of it. Pango for WeasyPrint, with HarfBuzz, whose package carries
 # libharfbuzz-subset, fontconfig for fc-cache, and the libraries the Visio tools link, by their soname.
+# ca-certificates is the trust store of the HTTPS resources a document loads: UBI micro has none.
 # The packages of UBI micro are upgraded first: the digest pins only the start, the fixes of the repository apply.
-FROM registry.access.redhat.com/ubi10/ubi-micro:10.3-1796805101@sha256:ac15ee06158c6e68d17dafba8725ffd865d06fa7f809e3ff62d87342d16709c5 AS micro
-FROM registry.access.redhat.com/ubi10/ubi:10.3-1797316290@sha256:0edef6e6b251ed736c36d5d323c8032feddda439a6159a68ff5e6400e04394b8 AS rootfs
+FROM registry.access.redhat.com/ubi10/ubi-micro:10.3-1797495513@sha256:1521ee33ad17174d49e378027232eaf0ca114288e4db3a1d9e6a1a73febfd805 AS micro
+FROM registry.access.redhat.com/ubi10/ubi:10.3-1797916092@sha256:ed981255cbea5a1bab30f599846805f28e16c15eb56a8c3d780978cf2fa0c552 AS rootfs
 COPY --from=micro / /rootfs
 COPY --from=visio /opt/visio /rootfs/opt/visio
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
@@ -190,7 +191,7 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 RUN mapfile -t needed < <(sed 's/$/()(64bit)/' /rootfs/opt/visio/needed) && \
     dnf --assumeyes --installroot=/rootfs --releasever=10 --nodocs upgrade && \
     dnf --assumeyes --installroot=/rootfs --releasever=10 --setopt=install_weak_deps=0 --nodocs install \
-        fontconfig harfbuzz pango "${needed[@]}" && \
+        ca-certificates fontconfig harfbuzz pango "${needed[@]}" && \
     dnf --installroot=/rootfs clean all && \
     rm -rf /rootfs/var/cache/dnf /rootfs/var/log/dnf* && \
     useradd --root /rootfs --uid 1000 --user-group --create-home --shell /bin/bash appuser && \
@@ -201,7 +202,7 @@ RUN mapfile -t needed < <(sed 's/$/()(64bit)/' /rootfs/opt/visio/needed) && \
 
 # ---------------------------------------------------------------- python stage
 # Python and the venv are installed where awk and the other tools exist, at the paths the runtime uses.
-FROM registry.access.redhat.com/ubi10/ubi:10.3-1797316290@sha256:0edef6e6b251ed736c36d5d323c8032feddda439a6159a68ff5e6400e04394b8 AS python
+FROM registry.access.redhat.com/ubi10/ubi:10.3-1797916092@sha256:ed981255cbea5a1bab30f599846805f28e16c15eb56a8c3d780978cf2fa0c552 AS python
 COPY --from=uv-source /uv /usr/local/bin/uv
 WORKDIR /opt/weasyprint
 COPY .tool-versions pyproject.toml uv.lock ./
@@ -231,11 +232,10 @@ RUN DICT_DIR="$(.venv/bin/python -c 'import os, pyphen; print(os.path.dirname(st
 
 # Selawik, the open fallback Microsoft made for Segoe UI, which Visio drawings ask for. Neither Debian nor UBI
 # has a package of it: the release of microsoft/Selawik, checked by its SHA-256. Its fonts carry no license
-# text, which the SIL Open Font License asks to travel with each copy, so the license of the release goes along.
+# text, which the SIL Open Font License asks to travel with each copy, so LICENSE.txt of the 1.01 tag goes along.
 ADD --checksum=sha256:3f62c51e05e3b5a1e6241cf92a371f0be2ea1183aa87b30718bbd40832a8d423 \
     https://github.com/microsoft/Selawik/releases/download/1.01/Selawik_Release.zip /tmp/selawik.zip
-ADD --checksum=sha256:77b7c2506d4efb22e09c8ccf10159f4956eab3ef7c007fef95de136bcf45300c \
-    https://raw.githubusercontent.com/microsoft/Selawik/1.01/LICENSE.txt /selawik/LICENSE.txt
+COPY licenses/LICENSE.selawik /selawik/LICENSE.txt
 RUN .venv/bin/python -c "import zipfile; archive = zipfile.ZipFile('/tmp/selawik.zip'); archive.extractall('/selawik', [name for name in archive.namelist() if name.endswith('.ttf')])" && \
     chmod 644 /selawik/LICENSE.txt
 
@@ -244,9 +244,6 @@ RUN .venv/bin/python -c "import zipfile; archive = zipfile.ZipFile('/tmp/selawik
 # where Debian keeps unfixed ones in the libraries the service loads. The runtime has no package manager.
 FROM scratch
 COPY --from=rootfs /rootfs /
-
-# Copy uv binary from source stage
-COPY --from=uv-source /uv /usr/local/bin/uv
 
 # The fonts of the Debian image, their copyright files and their SBOM. No rpm package owns these paths.
 # FONTCONFIG_FILE selects Debian's rules.
@@ -262,13 +259,11 @@ ENV WORKING_DIR="/opt/weasyprint" \
     WEASYPRINT_SERVICE_VERSION=${APP_IMAGE_VERSION} \
     PORT=9080 \
     METRICS_PORT=9180 \
-    LOG_LEVEL=INFO \
-    UV_PYTHON_INSTALL_DIR=/opt/python
+    LOG_LEVEL=INFO
 
 WORKDIR ${WORKING_DIR}
 
-# Copy Python version file and dependency files
-COPY .tool-versions pyproject.toml uv.lock ./
+# Python and the venv the python stage built with uv. The runtime has no uv: the venv is first in PATH.
 COPY --from=python /opt/python /opt/python
 COPY --from=python /opt/weasyprint/.venv /opt/weasyprint/.venv
 COPY --from=python /opt/weasyprint/dictionaries /opt/weasyprint/dictionaries

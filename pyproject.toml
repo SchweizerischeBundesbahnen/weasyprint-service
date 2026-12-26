@@ -12,14 +12,14 @@ requires-python = ">=3.15,<3.16"
 dependencies = [
     "weasyprint==70.0",
     "defusedxml==0.7.1",
-    "fastapi==0.168.0",
-    "uvicorn==0.56.0",
-    "python-multipart==0.0.34",
+    "fastapi==0.168.4",
+    "uvicorn==0.58.0",
+    "python-multipart==0.0.37",
     "beautifulsoup4==4.15.0",
     "html5lib==1.1",
     "pillow==13.0.0",
     "psutil==7.2.2",
-    "pypdf==7.3.1",
+    "pypdf==7.4.2",
     "prometheus-fastapi-instrumentator==8.1.1",
     "weasysvg==0.6.2",
     "weasyvsdx==0.2.0",
@@ -32,14 +32,14 @@ Repository = "https://github.com/SchweizerischeBundesbahnen/weasyprint-service"
 [dependency-groups]
 dev = [
     "pre-commit==4.7.0",
-    "ruff==0.17.7",
-    "ty==1.4.0",
+    "ruff==0.17.8",
+    "ty==1.5.0",
     "types-defusedxml==0.7.0.20260504",
-    "types-psutil==7.2.2.20261206",
+    "types-psutil==7.2.2.20261223",
 ]
 test = [
-    "tox==4.68.4",
-    "tox-uv==1.39.0",
+    "tox==4.71.1",
+    "tox-uv==1.40.1",
     "docker==7.2.0",
     "pytest==9.2.0",
     "pytest-asyncio==1.5.0",
@@ -47,7 +47,7 @@ test = [
     "pytest-mock==3.17.0",
     "httpx==0.29.0",
     "coverage==7.18.0",
-    "pypdfium2==5.15.2",
+    "pypdfium2==5.16.0",
 ]
 
 [tool.uv]

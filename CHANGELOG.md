@@ -1,5 +1,33 @@
 # Changelog
 
+## [70.0.10](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/compare/v70.0.9...v70.0.10) (2026-12-26)
+
+
+### Bug Fixes
+
+* **deps:** update anchore/syft docker tag to v1.58.0 ([9f86c7e](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/commit/9f86c7ec1c63ba32b9cd51a00ab42e782d88c183))
+* **deps:** update debian:trixie-slim docker digest to faa19aa ([fcd65ea](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/commit/fcd65ea23db7c663a0ae396f8e82eadbeca4a7b5))
+* **deps:** update dependency fastapi to v0.168.1 ([a1e2be4](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/commit/a1e2be4f5c69acd0a58959f9f391cbbe8ea0eaab))
+* **deps:** update dependency fastapi to v0.168.3 ([e5e4642](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/commit/e5e4642df0b775ec6637cda74621e93e53f438bb))
+* **deps:** update dependency fastapi to v0.168.4 ([c5d55f0](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/commit/c5d55f07044525ba37590ab22bff15fe3c03ce21))
+* **deps:** update dependency pypdf to v7.4.2 ([852e253](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/commit/852e2539db2965ef5f1da720ee979d2cb6d3fdee))
+* **deps:** update dependency pypdfium2 to v5.16.0 ([1674681](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/commit/1674681b4a05b6475e803019fbda93dae13e973e))
+* **deps:** update dependency python-multipart to v0.0.37 ([054814c](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/commit/054814c1f87619a7f3653f2f52be36e733a5bafa))
+* **deps:** update dependency ruff to v0.17.8 ([febb3ea](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/commit/febb3eae08fd812bfd2a5b7a238bc3af6983f9a9))
+* **deps:** update dependency tox to v4.71.0 ([932c0fb](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/commit/932c0fb78e38f1284e826635c2d2e89a827139b4))
+* **deps:** update dependency tox to v4.71.1 ([3edbac3](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/commit/3edbac386c79de2e0ba9fb7c7f4ff92fe637e02f))
+* **deps:** update dependency tox-uv to v1.39.3 ([265a5a6](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/commit/265a5a671c3a03a946c5e27f4783e96af6426c0a))
+* **deps:** update dependency tox-uv to v1.40.1 ([6dd5c93](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/commit/6dd5c93d388a9bd2738006d94479324fc853de55))
+* **deps:** update dependency ty to v1.5.0 ([873a2e4](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/commit/873a2e44ea69ca26d2d3d4937373114c1aeb7cb7))
+* **deps:** update dependency types-psutil to v7.2.2.20261217 ([98892cc](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/commit/98892cc34b2243970364e490b5a5b31cb2e3594c))
+* **deps:** update dependency types-psutil to v7.2.2.20261223 ([c8aea1e](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/commit/c8aea1eccee89a9c9a28531c862de38e15c752c2))
+* **deps:** update dependency uvicorn to v0.58.0 ([00d96a7](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/commit/00d96a71d167bb86d1ffb08bc7d41a2cdbcc3bf0))
+* **deps:** update ghcr.io/astral-sh/uv docker tag to v0.14.0 ([53027ad](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/commit/53027ad976f3985ab06150c780eb708dd7d99117))
+* **deps:** update grafana/grafana:latest docker digest to 5733544 ([3af559f](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/commit/3af559faa9b5ef23cd7fcf9cfb4f05ce743e6189))
+* **deps:** update registry.access.redhat.com/ubi10/ubi docker tag to v10.3-1797916092 ([c2b0890](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/commit/c2b0890f08452159a2d440e788b4eb268fc63ac8))
+* **deps:** update registry.access.redhat.com/ubi10/ubi-micro docker tag to v10.3-1797495513 ([a66e7e8](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/commit/a66e7e82eb48cb42ffda3986b9491f715a7b6516))
+* **docker:** add CA certificates to the image ([#461](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/issues/461)) ([9203017](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/commit/9203017c4afae2fbd45460b8da4ab8c500607b96))
+
 ## [70.0.9](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/compare/v70.0.8...v70.0.9) (2026-12-17)
 
 

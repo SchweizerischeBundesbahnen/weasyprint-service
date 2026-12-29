@@ -8,9 +8,9 @@ FROM ghcr.io/intechcore/container-healthcheck:0.1.6@sha256:102b99c45ae846f37aa11
 # libemf2svg 1.1.0+ds-3 with libuemf 0.2.8+ds-3, which Debian builds apart from it. The orig tarballs of librevenge
 # and libvisio are the upstream releases. Each source gets its Debian patches, among them the fix of CVE-2026-106535
 # in libvisio, so the drawings stay as on Debian. snapshot.debian.org keeps a source after its next update.
-# UBI has no boost-devel and no gperf either: the headers of boost 1.83, the release of RHEL 10, and gperf 3.1 come
-# from their releases. The libraries the tools link come from UBI: their sonames go to /opt/visio/needed, which the
-# rootfs stage installs by the capability of each.
+# UBI has no boost-devel either: the headers of boost 1.83, the version of RHEL 10, come from its own release. The
+# libraries the tools link come from UBI: their sonames go to /opt/visio/needed, which the rootfs stage installs by
+# the capability of each.
 FROM registry.access.redhat.com/ubi10/ubi:10.3-1797916092@sha256:ed981255cbea5a1bab30f599846805f28e16c15eb56a8c3d780978cf2fa0c552 AS visio
 # hadolint ignore=DL3041
 RUN dnf --assumeyes --setopt=install_weak_deps=0 install \
@@ -20,8 +20,6 @@ RUN dnf --assumeyes --setopt=install_weak_deps=0 install \
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 ADD --checksum=sha256:6478edfe2f3305127cffe8caf73ea0176c53769f4bf1585be237eb30798c3b8e \
     https://archives.boost.io/release/1.83.0/source/boost_1_83_0.tar.bz2 /src/
-ADD --checksum=sha256:588546b945bba4b70b6a3a616e80b4ab466e3f33024a352fc2198112cdbb3ae2 \
-    https://ftp.gnu.org/gnu/gperf/gperf-3.1.tar.gz /src/
 ADD --checksum=sha256:5892ca6796f7a2a93d580832e907e849b19d980b40d326a283b18877ab6de0c5 \
     https://snapshot.debian.org/archive/debian/20230104T030543Z/pool/main/libr/librevenge/librevenge_0.0.5.orig.tar.bz2 /src/
 ADD --checksum=sha256:c461ddc2dd02092a6e94a38940c7a0b7930c9642223692ff54491a714de4d97b \
@@ -40,10 +38,8 @@ ADD --checksum=sha256:64043cef2ebfa3c488aa9e2ffc8bb9ac1ea68597371990899dd89ffdf3
     https://snapshot.debian.org/archive/debian/20220404T205647Z/pool/main/libe/libemf2svg/libemf2svg_1.1.0%2Bds-3.debian.tar.xz /src/
 WORKDIR /src
 # Each source unpacks as dpkg-source does: the orig tarball, its debian directory, then the patches of its series.
-# A patch that does not apply fails the build. gperf generates the token table of libvisio and boost is used by its
-# headers alone: neither reaches the image.
-RUN tar xf gperf-3.1.tar.gz && \
-    mkdir -p /opt/boost/include && \
+# A patch that does not apply fails the build. boost is used by its headers alone and does not reach the image.
+RUN mkdir -p /opt/boost/include && \
     tar xjf boost_1_83_0.tar.bz2 -C /opt/boost/include --strip-components=1 boost_1_83_0/boost && \
     for source in librevenge/0.0.5-3/librevenge-0.0.5 libvisio/0.1.7-1+deb13u1/libvisio-0.1.7 \
             libuemf/0.2.8+ds-3/libUEMF-0.2.8 libemf2svg/1.1.0+ds-3/libemf2svg-1.1.0; do \
@@ -57,8 +53,6 @@ RUN tar xf gperf-3.1.tar.gz && \
         fi || exit 1; \
         echo "${directory}" >> /src/directories; \
     done
-WORKDIR /src/gperf-3.1
-RUN ./configure --prefix=/usr/local && make -j"$(nproc)" && make install
 ENV PREFIX=/opt/visio \
     PKG_CONFIG_PATH=/opt/visio/lib/pkgconfig \
     CPPFLAGS="-I/opt/boost/include" \
@@ -67,7 +61,12 @@ WORKDIR /src/librevenge-0.0.5
 RUN ./configure --prefix="${PREFIX}" --disable-static --disable-tests --disable-werror --without-docs && \
     make -j"$(nproc)" && make install-strip
 WORKDIR /src/libvisio-0.1.7
-RUN ./configure --prefix="${PREFIX}" --disable-static --disable-tests --disable-werror --without-docs && \
+# The release ships the token table that gperf makes, and UBI has no gperf. make takes the shipped table because it is
+# newer than its source. cmp fails the build if a patch changes the tokens, as the table would no longer match them.
+RUN perl src/lib/gentoken.pl src/lib/tokens.txt /tmp/tokens.h src/lib/tokens.gperf && \
+    cmp /tmp/tokens.h src/lib/tokens.h && \
+    touch src/lib/tokens.h src/lib/tokenhash.h && \
+    ./configure --prefix="${PREFIX}" --disable-static --disable-tests --disable-werror --without-docs && \
     make -j"$(nproc)" && make install-strip
 # libuemf and libemf2svg ask for a CMake older than 3.5, which CMake 4 refuses without a policy minimum. Their
 # Debian patches install the libraries to CMAKE_INSTALL_LIBDIR, which dh sets. libemf2svg links the system

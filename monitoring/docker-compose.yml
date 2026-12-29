@@ -16,7 +16,7 @@ services:
     networks:
       - monitoring
     healthcheck:
-      test: ["CMD", "./healthcheck.sh"]
+      test: ["CMD", "container-healthcheck"]
       interval: 10s
       timeout: 5s
       retries: 3

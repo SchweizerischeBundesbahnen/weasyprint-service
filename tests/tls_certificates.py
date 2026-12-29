@@ -47,20 +47,6 @@ class Pki:
         self._run("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", str(key), "-out", str(cert), "-days", "2", "-subj", f"/CN={name}", *extensions)
         return cert, key
 
-    def certificate_authority(self) -> tuple[Path, Path]:
-        cert, key = self.directory / "ca.pem", self.directory / "ca.key"
-        self._run("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", str(key), "-out", str(cert), "-days", "2", "-subj", "/CN=Test CA")
-        return cert, key
-
-    def signed(self, name: str, san: str, authority: tuple[Path, Path]) -> tuple[Path, Path]:
-        """A certificate the authority signed. The file holds the certificate alone, as the chain is separate."""
-        cert, key, request, extensions = (self.directory / f"{name}{suffix}" for suffix in (".pem", ".key", ".csr", ".ext"))
-        extensions.write_text(f"subjectAltName={san}\nbasicConstraints=CA:FALSE\nextendedKeyUsage=serverAuth\n", encoding="ascii")
-        self._run("req", "-new", "-newkey", "rsa:2048", "-nodes", "-keyout", str(key), "-out", str(request), "-subj", f"/CN={name}")
-        ca_cert, ca_key = authority
-        self._run("x509", "-req", "-in", str(request), "-CA", str(ca_cert), "-CAkey", str(ca_key), "-CAcreateserial", "-days", "2", "-extfile", str(extensions), "-out", str(cert))
-        return cert, key
-
     def expired(self, name: str, san: str) -> tuple[Path, Path]:
         """A self-signed certificate which expired in 2020. openssl ca sets the dates on OpenSSL 3.0 as well."""
         cert, key, request = (self.directory / f"{name}{suffix}" for suffix in (".pem", ".key", ".csr"))

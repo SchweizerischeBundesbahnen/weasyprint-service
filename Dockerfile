@@ -1,5 +1,6 @@
 # Copy uv from official image (version matches .tool-versions)
 FROM ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f AS uv-source
+FROM ghcr.io/intechcore/container-healthcheck:0.1.6@sha256:102b99c45ae846f37aa11f1926c8c2c8591345c214558c82c1c4322dd27ff8f3 AS healthcheck
 
 # ---------------------------------------------------------------- Visio stage
 # UBI has no libvisio and no emf2svg, so this stage builds them from the source packages of Debian 13, checked by
@@ -280,8 +281,8 @@ COPY --chown=1000:1000 ./app/*.py ${WORKING_DIR}/app/
 COPY --chown=1000:1000 ./app/static/ ${WORKING_DIR}/app/static/
 COPY --chown=1000:1000 ./app/resources/ ${WORKING_DIR}/app/resources/
 COPY --chown=1000:1000 ./entrypoint.sh ${WORKING_DIR}/entrypoint.sh
-COPY --chown=1000:1000 ./healthcheck.sh ${WORKING_DIR}/healthcheck.sh
-RUN chmod +x ${WORKING_DIR}/entrypoint.sh ${WORKING_DIR}/healthcheck.sh
+COPY --from=healthcheck /container-healthcheck /usr/local/bin/container-healthcheck
+RUN chmod +x ${WORKING_DIR}/entrypoint.sh
 
 # Add venv to PATH
 ENV PATH="/opt/weasyprint/.venv/bin:$PATH" \
@@ -299,9 +300,10 @@ USER 1000:1000
 EXPOSE ${PORT}
 EXPOSE ${METRICS_PORT}
 
-# Add healthcheck
+# Asks /health on PORT. Over TLS it verifies the server with TLS_CERT_FILE, and shows the client certificate of
+# TLS_HEALTHCHECK_CERT_FILE where there is one.
 HEALTHCHECK --interval=5s --timeout=3s --start-period=10s --retries=3 \
-    CMD ["/bin/sh", "-c", "./healthcheck.sh || exit 1"]
+    CMD ["container-healthcheck"]
 
 ENTRYPOINT ["./entrypoint.sh"]
 

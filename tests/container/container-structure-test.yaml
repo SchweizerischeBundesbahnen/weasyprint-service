@@ -24,7 +24,11 @@ commandTests:
     command: python
     args: [-c, 'import importlib.util, sys; sys.exit(any(importlib.util.find_spec(m) for m in ("tox", "pytest", "ruff", "ty", "pre_commit")))']
     exitCode: 0
-  # The healthcheck probes with Python, curl would be in the image for it alone
+  - name: The healthcheck binary runs
+    command: container-healthcheck
+    args: [--version]
+    exitCode: 0
+  # The healthcheck has a binary of its own, curl would be in the image for it alone
   - name: Curl should not be installed
     command: sh
     args: [-c, '! command -v curl']

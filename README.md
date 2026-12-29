@@ -726,12 +726,12 @@ done
 
 The workflow `.github/workflows/vulnerability-scan.yml` runs every day, on pull requests that change the `Dockerfile`, and on demand. It builds the image and runs four checks:
 
-1. grype on the image fails on a high or critical finding.
+1. grype on the image fails on a high or critical finding that has a fix.
 2. grype on the SBOM of the fonts fails on any finding that Debian has a fix for.
 3. grype on the SBOM of the Visio tools does the same.
 4. `scripts/check_debian_sources.py` fails when Debian 13 has a newer revision of a source the image builds.
 
-The SBOM scans fail at any severity, because Debian rates the fixes it ships: it rated CVE-2026-106535 of libvisio Medium. Each grype scan uploads its SARIF to code scanning: the findings show in the Security tab and on the pull request. The image scan uploads only high and critical findings. A scheduled run that fails opens an issue with the `security` label, or comments on the open one. Run the source check locally:
+The SBOM scans fail at any severity, because Debian rates the fixes it ships: it rated CVE-2026-106535 of libvisio Medium. Each grype scan uploads its SARIF to code scanning: the findings show in the Security tab and on the pull request. The image scan uploads only high and critical findings that have a fix. Run grype locally to see the others. A scheduled run that fails opens an issue with the `security` label, or comments on the open one. Run the source check locally:
 
 ```bash
 uv run python scripts/check_debian_sources.py

@@ -441,6 +441,8 @@ The material is loaded before either server listens, so a key which does not mat
 - A certificate which has expired, or which the server does not present, makes the container unhealthy. The service keeps serving, but its clients would fail on that certificate as well.
 - Where client certificates are required, give the probe one with `TLS_HEALTHCHECK_CERT_FILE` and `TLS_HEALTHCHECK_KEY_FILE`, otherwise the container reports itself unhealthy. The two go together: one without the other fails the probe with a message naming them, rather than an opaque handshake error.
 
+A deployment that defines a healthcheck of its own, for example in a compose file, calls `container-healthcheck`. The former `healthcheck.sh` is no longer in the image.
+
 **Certificate renewal.** The certificate is read once, at startup. A renewed certificate takes effect when the container restarts.
 
 **Prometheus.** Once the metrics port serves TLS, its scrape configuration needs `scheme: https` next to the target.

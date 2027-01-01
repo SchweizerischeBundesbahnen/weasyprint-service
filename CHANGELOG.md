@@ -1,5 +1,18 @@
 # Changelog
 
+## [70.0.11](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/compare/v70.0.10...v70.0.11) (2027-01-01)
+
+
+### Bug Fixes
+
+* **deps:** update dependency coverage to v7.18.1 ([84e4573](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/commit/84e45733a4cf5ebdd80d92e8552e7946e7919392))
+* **deps:** update dependency fastapi to v0.168.5 ([7b8efc3](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/commit/7b8efc3be0f9653178c7e4ae022443a109e82393))
+* **deps:** update dependency fastapi to v0.169.1 ([8ef62a0](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/commit/8ef62a06fb2259999875f812b7f3249254eb2abe))
+* **deps:** update dependency fastapi to v0.170.1 ([201ebc5](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/commit/201ebc543c33a6f11e82cab505c3d1d15377877b))
+* **deps:** update dependency pypdfium2 to v5.16.1 ([f9be771](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/commit/f9be771d7ccc73f1dab53c0d50c35b0282b70af9))
+* **deps:** update dependency types-defusedxml to v0.7.0.20261226 ([a792624](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/commit/a792624eb58f4de446efb8b23393dcda90e82a6d))
+* **docker:** replace healthcheck.sh with the container-healthcheck binary ([#466](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/issues/466)) ([52128f0](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/commit/52128f01c8d00de8d936d78e933c73ecff5f85f2))
+
 ## [70.0.10](https://github.com/SchweizerischeBundesbahnen/weasyprint-service/compare/v70.0.9...v70.0.10) (2026-12-27)
 
 
